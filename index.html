@@ -381,9 +381,9 @@ const O={
 const ORDER=['briefcase','chevelle','script'];
 const HANDS=[['briefcase', 'case', '50% 60%'], ['reels', 'h_reels', '30% 50%'], ['letter', 'h_letter', '50% 40%'], ['camera', 'h_camera', '60% 40%']];
 const DOTS=[['briefcase',91,398,1],['chevelle',63,437],['script',91,473],['reels',193,326,1],['pipe',241,343],['nation',292,326],['letter',281,398,1],['guitar',309,437],['camera',281,475,1]];
-const planBox=()=>`<div class="planbox"><img src="img/plan.jpg" alt="Floor plan: Room I on the left, Room II at the back, Room III on the right, entrance at the bottom">${DOTS.map(([id,x,y,yy])=>`<a class="dot ${yy?'y':''}" href="#obj-${id}" data-obj="${id}" style="left:${(x-28)/321*100}%;top:${(y-243)/290*100}%" aria-label="Case ${pad(O[id].c)}: ${O[id].name}"></a>`).join('')}</div>`;
+const planBox=()=>`<div class="planbox"><img src="plan.jpg" alt="Floor plan: Room I on the left, Room II at the back, Room III on the right, entrance at the bottom">${DOTS.map(([id,x,y,yy])=>`<a class="dot ${yy?'y':''}" href="#obj-${id}" data-obj="${id}" style="left:${(x-28)/321*100}%;top:${(y-243)/290*100}%" aria-label="Case ${pad(O[id].c)}: ${O[id].name}"></a>`).join('')}</div>`;
 const pad=n=>String(n).padStart(2,'0');
-const I=n=>`img/${n}.jpg`;
+const I=n=>`${n}.jpg`;
 const S={spoil:true,blur:false,lang:'en',car:0,tl:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('tc')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('tc',JSON.stringify({spoil:S.spoil,blur:S.blur,lang:S.lang}))}catch(e){}};
@@ -461,7 +461,7 @@ prefs(){return `<div class="pg lt" style="height:100%;min-height:760px">
 
 timeline(){const P=[[40,187,'r'],[328,145,'r'],[80,141,'l']],X=[28,164,302];
  return `<div class="pg dk">
- <div class="tmap"><img class="m" src="img/map.jpg" alt="Map of North America and Europe">
+ <div class="tmap"><img class="m" src="map.jpg" alt="Map of North America and Europe">
   <svg class="rt" viewBox="0 0 402 350" aria-hidden="true"><path d="M40 187 L328 145 M80 141 L328 145" stroke="#C83B2C" stroke-width="1.2" fill="none"/></svg>
   ${CH.map((c,i)=>`<button class="pin lab-${P[i][2]} ${i==S.tl?'on':''}" data-tl="${i}" style="left:${P[i][0]}px;top:${P[i][1]}px" aria-label="${c.y}"><span>${c.y}</span></button>`).join('')}
   <button class="back w" data-back aria-label="Back">${ICO.l}</button>
