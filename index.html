@@ -18,7 +18,8 @@ body{font:15px/1.15 Inter,system-ui,sans-serif;color:#000;-webkit-font-smoothing
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
 img{display:block}
-#stage{position:fixed;left:50%;top:50%;width:402px;height:874px;overflow:hidden;background:var(--g);transform-origin:center}
+#stage{position:fixed;left:50%;top:50%;width:402px;height:874px;overflow:hidden;background:transparent;transform-origin:center}
+html,body{transition:background-color .4s}
 .desk #stage{border-radius:34px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 .scr{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s}
 .scr.on{opacity:1;pointer-events:auto}
@@ -473,6 +474,10 @@ timeline(){const P=[[40,187,'r'],[328,145,'r'],[80,141,'l']],X=[28,164,302];
 };
 function tinfo(i){const c=CH[i];return `<div class="fade"><h2>${c.film} - <em>${c.y}</em></h2><p class="loc">${c.loc}</p><p class="d">${c.d}</p><a class="ybtn" href="#chapter-${i+1}">OPEN CHAPTER</a></div>`}
 
+/* ---------- browser bar tint (Safari samples the page colour at the edges) ---------- */
+const TINT={home:'#141414',timeline:'#141414',scan:'#141414',chapter:'#141414',obj:'#141414',plan:'#f0f0f0',prefs:'#f0f0f0',intro:'#e9e9e9',phones:'#FFC800'};
+const meta=document.querySelector('meta[name=theme-color]');
+function tint(k){const c=TINT[k]||'#141414';document.documentElement.style.background=c;document.body.style.background=c;meta&&meta.setAttribute('content',c)}
 /* ---------- router ---------- */
 let cur='';
 function route(){
@@ -482,7 +487,7 @@ function route(){
  else if(h.startsWith('obj-')){const id=h.slice(4);if(!O[id]||!O[id].story){location.replace('#plan');return}html=V.obj(id)}
  else if(V[h]){html=V[h]();n=h}else{html=V.home();n='home'}
  if(h==='scan'||h==='timeline')outline=true;
- view.innerHTML=html;view.scrollTop=0;cur=h;
+ view.innerHTML=html;view.scrollTop=0;cur=h;tint(h.split('-')[0]);
  nav.classList.toggle('ol',outline);nav.classList.toggle('hide',hideNav);
  nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.n===n));
  if(n==='home'){initCar();const st=$('#strip');st&&(st.scrollLeft=224)}
@@ -549,7 +554,7 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- opening sequence ---------- */
-const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+const show=id=>{document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));if(id!=='app')tint(id)};
 let ready=false,fired=false,T=[];
 function later(f,ms){T.push(setTimeout(f,ms))}
 function startIntro(){stopAudio();stopCam();T.forEach(clearTimeout);T=[];ready=fired=false;const sc=$('#scene'),tw=$('#tw'),sw=$('#swipe'),lp=$('#lamp');
