@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Three Chapters: Tarantino</title>
+<meta name="claude:search" content="A phone-sized interactive prototype of a museum guide app for a Quentin Tarantino film exhibition. Visitors swipe through an animated intro, browse three film chapters, open objects with audio stories, explore a floor plan, a scan screen, a timeline map and settings. Dark cinematic look in red, yellow, black and light grey.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--g:#f0f0f0;--k:#141414;--r:#C83B2C;--y:#FFC800;--mu:#b6b6b6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0b0b;overflow:hidden;overscroll-behavior:none}
+body{font:15px/1.15 Inter,system-ui,sans-serif;color:#000;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+img{display:block}
+#stage{position:fixed;left:50%;top:50%;width:402px;height:874px;overflow:hidden;background:var(--g);transform-origin:center}
+.desk #stage{border-radius:34px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.scr{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .5s}
+.scr.on{opacity:1;pointer-events:auto}
+
+/* ---------- intro ---------- */
+#intro{background:#fff}
+#iwrap{position:absolute;left:0;width:402px;height:874px;top:calc(50% - 437px)}
+#scene{position:absolute;left:0;top:0;width:402px;height:874px;object-fit:cover;transform-origin:0 0;transition:transform 1.8s cubic-bezier(.6,0,.2,1)}
+#scene.zoom{transform:translate(-46px,-66px) scale(1.23)}
+.tw{position:absolute;left:41px;top:165px;width:324px;height:113px;opacity:0;transform:translateY(14px);transition:opacity .9s,transform .9s}
+.tw.in{opacity:1;transform:none}
+.tw img{position:absolute;inset:0;width:100%;height:100%}
+.tw .a,.tw .b{display:none;transition:transform 1s cubic-bezier(.3,.6,.2,1),opacity 1s}
+.tw .a{clip-path:polygon(0 0,100% 0,100% 32%,0 62%)}
+.tw .b{clip-path:polygon(0 62%,100% 32%,100% 100%,0 100%)}
+.tw.cut .w{display:none}.tw.cut .a,.tw.cut .b{display:block}
+.tw.fly .a{transform:translate(-26px,-46px) rotate(-6deg);opacity:0}
+.tw.fly .b{transform:translate(30px,60px) rotate(5deg);opacity:0}
+#fx{position:absolute;inset:0;width:402px;height:874px;pointer-events:none}
+.flash{opacity:0;transform-box:fill-box;transform-origin:center}
+.fire .flash{animation:flash .16s 2 steps(2)}
+.fire .flash.l{animation-delay:.12s}
+@keyframes flash{0%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.6)}}
+#streak{stroke-dasharray:420;stroke-dashoffset:420;opacity:0}
+.fire #streak{animation:streak .22s .2s ease-out forwards}
+@keyframes streak{0%{opacity:1;stroke-dashoffset:420}70%{opacity:1}100%{opacity:0;stroke-dashoffset:0}}
+.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translate(calc(-50% + 3px),calc(-50% - 2px)) scale(var(--s))}50%{transform:translate(calc(-50% - 3px),calc(-50% + 2px)) scale(var(--s))}75%{transform:translate(calc(-50% + 2px),calc(-50% + 1px)) scale(var(--s))}}
+#lamp{position:absolute;left:338px;top:353px;width:20px;height:20px;border-radius:50%;background:var(--y);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+#lamp.lit{transform:scale(1);box-shadow:0 0 18px 8px rgba(255,200,0,.7);animation:flick .5s 2}
+#lamp.fill{transform:scale(110);transition:transform .9s cubic-bezier(.7,0,.3,1);box-shadow:none}
+@keyframes flick{50%{opacity:.6}}
+#swipe{position:absolute;left:0;right:0;bottom:62px;margin:auto;width:150px;height:48px;font-weight:700;font-size:22px;letter-spacing:-.01em;opacity:0;transition:opacity .6s;color:#000}
+#swipe.in{opacity:1;animation:nudge 1.6s 1s infinite}
+@keyframes nudge{50%{transform:translateX(8px)}}
+
+#phones{background:var(--y);display:grid;place-items:center;text-align:center}
+#phones .c{transform:translateY(-10px)}
+#phones svg{width:58px;height:58px;margin:0 auto 22px}
+#phones h1{font-size:44px;line-height:1.05;letter-spacing:-.03em;margin:0;font-weight:800}
+#phones p{max-width:260px;margin:14px auto 0;font-size:16px;line-height:1.4}
+#phones .w{position:absolute;bottom:92px;left:0;right:0;font-weight:800;font-size:24px;letter-spacing:-.02em}
+#phones .h{position:absolute;bottom:48px;left:0;right:0;font-size:13px;color:#3d3200}
+#phones .c,#phones .w,#phones .h{opacity:0;transform:translateY(10px);transition:opacity .6s .2s,transform .6s .2s}
+#phones.on .c,#phones.on .w,#phones.on .h{opacity:1;transform:none}
+#phones.on .w{transition-delay:.5s}#phones.on .h{transition-delay:.8s}
+
+/* ---------- app shell ---------- */
+#view{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none}
+#view::-webkit-scrollbar{display:none}
+.pg{min-height:100%;position:relative;animation:pgIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes pgIn{from{opacity:0;transform:translateY(16px)}}
+.pad{padding-bottom:140px}
+.dk{background:var(--k);color:#fff}
+.lt{background:var(--g)}
+.wh{background:#fff}
+
+#nav{position:absolute;left:63px;bottom:43px;width:275px;height:50px;border-radius:25px;background:var(--k);display:flex;align-items:center;justify-content:space-around;padding:0 14px;z-index:20;transition:box-shadow .3s,transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}
+#nav.ol{box-shadow:inset 0 0 0 1.5px #d8d8d8}
+#nav.hide{transform:translateY(120px);opacity:0}
+#nav a{width:38px;height:38px;display:grid;place-items:center;color:#b9b9b9;transition:color .2s,transform .2s}
+#nav a:active{transform:scale(.88)}
+#nav a.on{color:#fff}
+#nav a svg{width:23px;height:23px}
+#nav a.sc{width:36px;height:36px;border-radius:50%;background:var(--y);color:#000}
+#nav a.sc svg{width:22px;height:22px}
+
+.back{position:absolute;left:20px;top:49px;width:39px;height:39px;border-radius:50%;display:grid;place-items:center;z-index:5;transition:transform .2s}
+.back:active{transform:scale(.9)}
+.back svg{width:20px;height:20px}
+.back.w{background:#fff;color:#000}.back.b{background:#000;color:#fff}
+.roompill{position:absolute;right:21px;top:57px;height:23px;padding:0 9px;border-radius:12px;background:#141414;color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center;z-index:5}
+
+.h1{font-size:44px;line-height:1;font-weight:900;letter-spacing:-.045em;margin:0}
+
+/* ---------- home ---------- */
+.hero-h{height:750px;position:relative;overflow:hidden;color:#fff;
+ background:repeating-linear-gradient(90deg,#141414 0 44px,#2e1917 44px 164px)}
+.brand{position:absolute;left:20px;top:60px;font-size:15.5px;font-weight:600;letter-spacing:-.01em}
+.brand i{color:var(--r);font-style:normal}
+.hk{position:absolute;left:20px;top:122px;color:var(--y);font-weight:700;font-size:15.5px;letter-spacing:-.01em}
+.ht{position:absolute;left:19px;top:148px;font-size:47px;line-height:50px;font-weight:800;letter-spacing:-.035em;margin:0}
+.hs{position:absolute;left:20px;top:272px;width:240px;color:#a9a9a9;font-size:14px;line-height:15px;margin:0}
+.car{position:absolute;left:0;right:0;top:340px;height:290px;touch-action:pan-y}
+.cd{position:absolute;left:101px;top:0;width:200px;height:280px;border-radius:16px;overflow:hidden;transition:transform .6s cubic-bezier(.2,.8,.2,1),opacity .6s,filter .6s;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.cd img{width:100%;height:100%;object-fit:cover}
+.cd[data-p="0"]{transform:none;z-index:3}
+.cd[data-p="-1"]{transform:translate(-210px,20px) rotate(-8deg);z-index:2}
+.cd[data-p="1"]{transform:translate(210px,20px) rotate(8deg);z-index:2}
+.cd[data-p="0"]:active{transform:scale(.97)}
+.cap{position:absolute;left:0;right:0;top:658px;height:40px}
+.cap .ar{position:absolute;top:0;width:40px;height:40px;border-radius:50%;background:#343434;display:grid;place-items:center;color:#fff;transition:transform .2s,background .2s}
+.cap .ar:active{transform:scale(.9);background:#4a4a4a}
+.cap .ar svg{width:20px;height:20px}
+.cap .l{left:36px}.cap .r{left:327px}
+.cap p{margin:0;position:absolute;left:80px;right:80px;top:6px;text-align:center;font-size:15.5px;letter-spacing:-.04em;line-height:18px}
+.cap p b{font-weight:700}.cap p .rd{color:var(--r)}
+.cap p small{display:block;font-size:13px;letter-spacing:-.01em;color:#fff}
+.cap p span{display:block;white-space:nowrap}
+.rooms{padding:96px 20px 150px}
+.kr{color:var(--r);font-weight:700;font-size:15px;margin:0 0 6px}
+.rrow{display:flex;align-items:center;gap:17px;padding:20px 0 21px;border-bottom:1px solid #c9c9c9}
+.rrow img{width:70px;height:70px;border-radius:10px;object-fit:cover}
+.rrow b{font-size:19px;font-weight:500;letter-spacing:-.02em;display:block;margin-bottom:7px}
+.rrow small{color:#a8a8a8;font-size:13px}
+.rrow svg{margin-left:auto;width:22px;height:22px}
+
+/* home lower */
+.hsec{padding:98px 19px 0}
+.hhead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.hhead h2{font-size:34px;line-height:1;font-weight:800;letter-spacing:-.04em;margin:0}
+.hhead a{font-size:13px;text-decoration:underline;text-underline-offset:3px;margin-bottom:3px}
+.ccard{position:relative;display:block;height:200px;border-radius:14px;overflow:hidden;margin-bottom:24px;color:#fff;transition:transform .25s}
+.ccard:active{transform:scale(.98)}
+.ccard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.7,.2,1)}
+.ccard:hover img{transform:scale(1.05)}
+.ccard:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.35))}
+.ccard .num{position:absolute;left:31px;top:18px;display:flex;gap:8px;z-index:1}
+.ccard .num i{width:18px;height:68px;background:var(--y)}
+.ccard b{position:absolute;left:27px;bottom:18px;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-.035em;z-index:1;max-width:240px}
+.ccard svg{position:absolute;right:16px;bottom:22px;width:22px;height:22px;z-index:1}
+.ccard.ib img{transform:scaleX(-1);object-position:50% 88%}
+.ccard.ib:hover img{transform:scaleX(-1) scale(1.05)}
+.hands{background:var(--r);margin-top:28px;padding:48px 0 72px}
+.hands .hhead{padding:0 19px;margin-bottom:24px}
+.hands .k{font-size:13px;font-weight:500;color:#000;margin:0 0 6px;letter-spacing:-.01em}
+.hands h2{color:#fff}
+.hands .ars{display:flex;gap:16px;margin-bottom:-2px}
+.hands .ars button{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;transition:background .2s,transform .2s}
+.hands .ars button:active{transform:scale(.9);background:rgba(255,255,255,.35)}
+.hands .ars svg{width:20px;height:20px}
+.strip{display:flex;gap:24px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 101px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.fc{position:relative;flex:none;width:200px;height:280px;border-radius:12px;overflow:hidden;scroll-snap-align:center;color:#fff;background:#000;transition:transform .25s}
+.fc:active{transform:scale(.97)}
+.fc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fc:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.6))}
+.fc span{position:absolute;left:12px;bottom:14px;z-index:1;line-height:1.1}
+.fc b{display:block;font-size:17px;font-weight:800;letter-spacing:-.03em}
+.fc small{font-size:13.5px;color:#ddd}
+.visit{padding:52px 22px 170px}
+.visit .planbox{position:relative;left:auto;top:auto;margin:30px 0 0 9px}
+/* ---------- chapter ---------- */
+.chero{position:relative;height:454px;overflow:hidden;color:#fff}
+.chero img.bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 9s ease-out both}
+@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
+.chero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.45) 100%)}
+.chero .tx{position:absolute;left:28px;right:28px;bottom:14px;z-index:2}
+.kick{color:var(--y);font-weight:700;font-size:15px;letter-spacing:-.01em;margin:0 0 4px}
+.ct{font-size:33px;line-height:37px;font-weight:800;letter-spacing:-.035em;margin:0}
+.cinfo{padding:34px 28px 22px 33px}
+.cinfo .d{color:var(--mu);font-size:15.5px;line-height:17px;margin:0 0 34px;letter-spacing:-.01em;max-width:332px}
+.cinfo dl{margin:0}
+.cinfo dl div{margin:0 0 16px;font-size:15.5px;line-height:24px;letter-spacing:-.01em}
+.cinfo dt{display:inline;color:var(--mu)}
+.cinfo dd{display:inline;margin:0 0 0 4px;color:#fff}
+.inroom{padding:44px 30px 150px}
+.inroom h2{font-size:34px;font-weight:800;letter-spacing:-.04em;margin:0 0 14px;line-height:1}
+
+/* ---------- object ---------- */
+.ohero{position:relative;height:454px;overflow:hidden;color:#fff;background:#222}
+.ohero img.bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 9s ease-out both}
+.ohero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.5) 100%)}
+.audio{margin:42px 28px 0;height:49px;border-radius:25px;background:var(--k);display:flex;align-items:center;padding:0 7px;gap:12px;color:#fff}
+.audio .pl{width:35px;height:35px;border-radius:50%;background:var(--y);display:grid;place-items:center;color:#000;flex:none;transition:transform .15s}
+.audio .pl:active{transform:scale(.9)}
+.audio .pl svg{width:15px;height:15px;fill:#000;stroke:#000;stroke-width:1;stroke-linejoin:round}
+.audio .tr{flex:1;height:4px;border-radius:2px;background:#b6b6b6;position:relative;overflow:hidden}
+.audio .tr i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--y)}
+.audio .tm{font-weight:700;font-size:14px;width:44px;text-align:center;color:#d0d0d0}
+.story{margin:28px 28px 0;font-size:15.5px;line-height:17.3px;letter-spacing:-.01em;max-width:292px}
+.story p{margin:0 0 17px}
+.next{display:flex;align-items:center;margin:20px 28px 0;width:263px;height:58px;border-radius:10px;background:var(--y);padding:0 18px 0 29px;transition:transform .2s}
+.next:active{transform:scale(.97)}
+.next span{flex:1;font-size:15.5px;line-height:17px;letter-spacing:-.01em}
+.next b{display:block;font-weight:800}
+.next svg{width:22px;height:22px}
+
+/* ---------- plan ---------- */
+.ptitle{position:absolute;left:19px;top:118px}
+.psub{position:absolute;left:20px;top:184px;width:310px;color:#bdbdbd;font-size:14px;line-height:15px;margin:0}
+.planbox{position:absolute;left:28px;top:243px;width:321px;height:290px}
+.planbox img{width:100%;height:100%}
+.dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#000;box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.dot:active{transform:scale(.85)}
+.dot.y{background:var(--y);box-shadow:0 0 0 1.5px rgba(255,255,255,.95),0 2px 4px rgba(0,0,0,.25)}
+.dot.y:before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--y);animation:ping 2.2s infinite}
+@keyframes ping{0%{transform:scale(1);opacity:.9}80%,100%{transform:scale(2.2);opacity:0}}
+.plist{padding:0 30px 160px}
+
+/* ---------- scan ---------- */
+.frame{position:absolute;left:60px;top:233px;width:281px;height:281px}
+.frame svg.br{position:absolute;inset:0;width:100%;height:100%}
+.frame .ln{position:absolute;left:0;right:0;height:2.5px;background:var(--y);box-shadow:0 0 14px 2px rgba(255,200,0,.55);top:50%;animation:scan 2.4s ease-in-out infinite}
+@keyframes scan{0%,100%{top:14%}50%{top:86%}}
+.frame.found .ln{animation:none;top:50%;opacity:0;transition:opacity .3s}
+.frame.found svg.br{animation:pulse .5s 2}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.shint{position:absolute;left:70px;right:70px;top:540px;text-align:center;color:#6b6b6b;font-size:15.5px;line-height:17px;margin:0;transition:color .3s}
+.shint b{color:var(--y)}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+#cam.on{opacity:.35}
+
+/* ---------- settings ---------- */
+.lbl{position:absolute;left:20px;top:198px;color:#555;font-size:15.5px;margin:0}
+.seg{position:absolute;left:19px;top:235px;width:200px;height:38px;border-radius:19px;background:#fff;display:flex}
+.seg button{flex:1;height:38px;border-radius:19px;font-size:15.5px;position:relative;z-index:1;transition:color .3s}
+.seg button.on{color:#fff}
+.seg i{position:absolute;left:0;top:0;width:99px;height:38px;border-radius:19px;background:var(--k);transition:transform .35s cubic-bezier(.3,.8,.2,1)}
+.seg.hr i{transform:translateX(101px);width:99px}
+.tg{position:absolute;left:21px;right:32px;display:flex;align-items:flex-start;justify-content:space-between}
+.tg b{display:block;font-weight:500;font-size:15.5px;letter-spacing:-.01em}
+.tg small{display:block;color:#c3c3c3;font-size:14.5px;line-height:16.5px;width:200px;margin-top:2px}
+.sw{width:59px;height:35px;border-radius:18px;background:#b9b9b9;position:relative;flex:none;transition:background .3s;margin-top:0}
+.sw:after{content:"";position:absolute;left:4px;top:4px;width:27px;height:27px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.sw.on{background:var(--k)}.sw.on:after{transform:translateX(24px)}
+.replay{position:absolute;left:21px;top:547px;width:175px;height:45px;border-radius:6px;background:var(--k);color:#fff;font-weight:900;font-size:13.5px;letter-spacing:-.01em;transition:transform .2s}
+.replay:active{transform:scale(.96)}
+.note{position:absolute;left:22px;right:24px;top:632px;color:#555;font-size:15.5px;line-height:17px;margin:0}
+
+/* ---------- timeline ---------- */
+.tmap{position:relative;height:350px;overflow:hidden}
+.tmap img.m{position:absolute;left:-3px;top:-55px;width:408px;height:408px;object-fit:cover}
+.tmap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(rgba(20,20,20,0),#141414)}
+.tmap svg.rt{position:absolute;inset:0;width:402px;height:350px}
+.rt path{stroke-dasharray:4 3;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-14}}
+.pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#d6d6d6;transition:background .3s,box-shadow .3s,transform .3s;z-index:2}
+.pin.on{background:var(--y);box-shadow:0 0 0 0 rgba(255,200,0,.6);animation:glow 1.8s infinite;transform:scale(1.05)}
+@keyframes glow{70%{box-shadow:0 0 0 12px rgba(255,200,0,0)}100%{box-shadow:0 0 0 0 rgba(255,200,0,0)}}
+.pin span{position:absolute;top:2px;font-weight:800;font-size:14px;color:#fff;letter-spacing:-.01em}
+.pin.lab-r span{left:25px}.pin.lab-l span{right:25px}
+.ttl{position:absolute;left:20px;top:300px;color:#fff;z-index:2}
+.reel{position:relative;height:215px;margin-top:26px}
+.pst{position:absolute;top:0;width:117px;text-align:left}
+.pst .im{width:117px;height:163px;border-radius:8px;overflow:hidden;transition:box-shadow .35s,opacity .35s,filter .35s;opacity:.45;filter:saturate(.8)}
+.pst .im img{width:100%;height:100%;object-fit:cover}
+.pst.on .im{opacity:1;filter:none;box-shadow:0 0 0 3px var(--y),0 0 16px 3px rgba(255,200,0,.45)}
+.pst b{display:block;margin-top:11px;font-size:23px;font-weight:800;letter-spacing:-.02em;color:#6d6d6d;transition:color .3s}
+.pst.on b{color:#fff}
+.tinfo{padding:34px 20px 150px 28px}
+.tinfo h2{font-size:31px;line-height:34px;font-weight:800;letter-spacing:-.035em;margin:0;color:#fff}
+.tinfo h2 em{font-style:normal;color:var(--r)}
+.tinfo .loc{color:var(--y);font-size:15.5px;margin:4px 0 0;line-height:17px}
+.tinfo .d{color:#d4d4d4;font-size:15.5px;line-height:17px;margin:20px 0 0;max-width:330px}
+.tinfo .fade{animation:tf .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes tf{from{opacity:0;transform:translateY(10px)}}
+.ybtn{display:inline-grid;place-items:center;margin-top:44px;width:175px;height:44px;border-radius:8px;background:var(--y);color:#000;font-weight:900;font-size:14.5px;letter-spacing:-.01em;transition:transform .2s}
+.ybtn:active{transform:scale(.96)}
+
+/* ---------- chapter title card ---------- */
+#card{position:absolute;inset:0;background:var(--k);z-index:50;display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .45s}
+#card.on{opacity:1;pointer-events:auto}
+#card .k{color:var(--r);font-weight:700;font-size:19px;letter-spacing:-.03em}
+#card .t{color:#fff;font-weight:800;font-size:36.5px;letter-spacing:-.04em;margin:4px 0 2px;line-height:1.15}
+#card .y{color:#c9c9c9;font-size:14px;letter-spacing:.01em}
+#card .k,#card .t,#card .y{opacity:0;transform:translateY(12px)}
+#card.on .k{animation:up .6s .25s forwards}
+#card.on .t{animation:up .7s .5s forwards,track 2.2s .5s cubic-bezier(.2,.6,.2,1) forwards}
+#card.on .y{animation:up .6s .85s forwards}
+@keyframes up{to{opacity:1;transform:none}}
+@keyframes track{from{letter-spacing:-.01em}to{letter-spacing:-.04em}}
+#card .bar{position:absolute;left:0;right:0;height:0;background:#000;transition:height .5s cubic-bezier(.7,0,.3,1)}
+#card .bar.t1{top:0}#card .bar.b1{bottom:0}
+#card.out .bar{height:50%}
+
+#toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-160px);background:var(--k);color:#fff;font-weight:600;font-size:14px;padding:10px 16px;border-radius:20px;z-index:60;transition:transform .45s cubic-bezier(.2,.8,.2,1);white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#toast.on{transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<section id="intro" class="scr on" aria-label="Opening scene">
+ <div id="iwrap">
+  <img id="scene" src="scene.jpg" alt="A man in a long coat walks through snow toward a cabin">
+  <div class="tw" id="tw" aria-label="Three Chapters: Tarantino">
+   <img class="w" src="title.png" alt=""><img class="a" src="title.png" alt=""><img class="b" src="title.png" alt="">
+  </div>
+  <svg id="fx" viewBox="0 0 402 874" aria-hidden="true">
+   <line id="streak" x1="392" y1="199" x2="10" y2="238" stroke="#fff6cc" stroke-width="3" stroke-linecap="round"/>
+   <g class="flash"><circle cx="306" cy="300" r="13" fill="#FFC800"/><circle cx="306" cy="300" r="6" fill="#fff"/></g>
+   <g class="flash l"><circle cx="131" cy="309" r="13" fill="#FFC800"/><circle cx="131" cy="309" r="6" fill="#fff"/></g>
+  </svg>
+  <div id="lamp"></div>
+  <button id="swipe" aria-label="Swipe to start">swipe &rarr;</button>
+ </div>
+</section>
+
+<section id="phones" class="scr" aria-label="Headphones">
+ <div class="c">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="7" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="7" rx="1.6"/></svg>
+  <h1>Headphones</h1>
+  <p>The tour has sound. Put your headphones on for the best experience.</p>
+ </div>
+ <div class="w">Warning</div>
+ <div class="h">Tap anywhere to continue</div>
+</section>
+
+<section id="app" class="scr" aria-label="Exhibition guide">
+ <main id="view"></main>
+ <nav id="nav" aria-label="Main">
+  <a href="#home" data-n="home" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
+  <a href="#plan" data-n="plan" aria-label="Floor plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></a>
+  <a href="#scan" data-n="scan" class="sc" aria-label="Scan a case"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg></a>
+  <a href="#timeline" data-n="timeline" aria-label="Timeline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></a>
+  <a href="#prefs" data-n="prefs" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></a>
+ </nav>
+</section>
+
+<div id="card" aria-live="polite"><div><div class="k"></div><div class="t"></div><div class="y"></div></div><i class="bar t1"></i><i class="bar b1"></i></div>
+<div id="toast" role="status"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),view=$('#view'),nav=$('#nav');
+
+/* ---------- fit the 402pt frame to any screen ---------- */
+function fit(){
+ const W=innerWidth,H=innerHeight,phone=W<700;
+ document.body.classList.toggle('desk',!phone);
+ let s,h=874;
+ if(phone){s=W/402;h=H/s;if(h<720){s=H/720;h=720}}else{s=Math.min(1,(H-40)/874)}
+ stage.style.height=h+'px';stage.style.setProperty('--s',s);
+ stage.style.transform=`translate(-50%,-50%) scale(${s})`;
+}
+addEventListener('resize',fit);fit();
+
+/* ---------- content ---------- */
+const ICO={
+ l:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+ r:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
+ go:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
+ pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'
+};
+const CH=[
+ {n:'One',r:'I',film:'Pulp Fiction',y:1994,hero:'pf_hero',hp:'50% 30%',poster:'pf',loc:'Los Angeles, California',
+  d:'Two hitmen, a boxer and a gangster’s wife cross paths over a few days in Los Angeles. The film jumps back and forth in time.',
+  set:'Los Angeles',st:'Seven parts, told out of order',kf:'Palme d’Or 1994, Oscar for Best Original Screenplay',objs:['briefcase','chevelle','script']},
+ {n:'Two',r:'II',film:'Inglourious Basterds',y:2009,hero:'ib',hp:'50% 100%',hs:'width:114%;height:auto;left:-7%;top:auto;bottom:6px',poster:'ib',loc:'Paris and the French countryside',
+  d:'A young cinema owner in Paris and a squad of American soldiers each plan their own attack on the Nazi leadership.',
+  set:'Nazi-occupied France, 1941 to 1944',st:'Five chapters',kf:'Christoph Waltz, Oscar for Best Supporting Actor',objs:['reels','pipe','nation']},
+ {n:'Three',r:'III',film:'The Hateful Eight',y:2015,hero:'h8_hero',hp:'50% 20%',poster:'h8',loc:'The mountains of Wyoming',
+  d:'A blizzard traps a bounty hunter, his prisoner and six strangers in a mountain stopover. Not everyone is who they say they are.',
+  set:'Wyoming, after the Civil War',st:'Six chapters',kf:'Ennio Morricone, Oscar for Best Original Score',objs:['letter','guitar','camera']}
+];
+const O={
+ briefcase:{c:1,ch:0,name:'The Briefcase',img:'case',pos:'50% 72%',iy:1,len:80,story:['What is inside Marsellus Wallace’s briefcase is never shown in the film. When it is opened, the faces of the characters light up in a warm glow, and that is all we get.','According to co-writer Roger Avary, the briefcase originally held diamonds. That felt too predictable, so the contents were left a mystery. The glow on set came from a simple orange light bulb placed inside the case.']},
+ chevelle:{c:2,ch:0,name:'Vincent’s Chevelle',img:'car',pos:'50% 50%',len:80,story:['The red Chevrolet Chevelle Malibu that Vincent Vega drives was Tarantino’s own car.','It was stolen in 1994 while the film was in production and was only found again in 2013, after 19 years, under a cloned vehicle number.']},
+ script:{c:3,ch:0,name:'The Handwritten Script',img:'script',pos:'50% 14%',tp:'50% 95%',len:80,story:['Tarantino wrote Pulp Fiction by hand in notebooks, spelling mistakes included. You can compare a handwritten page with the finished scene above it.','In 2024 he donated the handwritten script to the Academy Museum of Motion Pictures in Los Angeles. In this exhibition it is shown on loan.']},
+ reels:{c:4,ch:1,name:'Nitrate Film Reels',img:'h_reels',tp:'45% 40%',iy:1},
+ pipe:{c:5,ch:1,name:'Hans Landa’s Pipe',img:'t_pipe',tp:'18% 40%'},
+ nation:{c:6,ch:1,name:'Nation’s Pride Poster',img:'t_nation',tp:'50% 25%'},
+ letter:{c:7,ch:2,name:'The Lincoln Letter',img:'t_letter',iy:1},
+ guitar:{c:8,ch:2,name:'The Martin Guitar',img:'t_guitar',tp:'95% 50%'},
+ camera:{c:9,ch:2,name:'Ultra Panavision 70',img:'t_camera',iy:1}
+};
+const ORDER=['briefcase','chevelle','script'];
+const HANDS=[['briefcase', 'case', '50% 60%'], ['reels', 'h_reels', '30% 50%'], ['letter', 'h_letter', '50% 40%'], ['camera', 'h_camera', '60% 40%']];
+const DOTS=[['briefcase',91,398,1],['chevelle',63,437],['script',91,473],['reels',193,326,1],['pipe',241,343],['nation',292,326],['letter',281,398,1],['guitar',309,437],['camera',281,475,1]];
+const planBox=()=>`<div class="planbox"><img src="img/plan.jpg" alt="Floor plan: Room I on the left, Room II at the back, Room III on the right, entrance at the bottom">${DOTS.map(([id,x,y,yy])=>`<a class="dot ${yy?'y':''}" href="#obj-${id}" data-obj="${id}" style="left:${(x-28)/321*100}%;top:${(y-243)/290*100}%" aria-label="Case ${pad(O[id].c)}: ${O[id].name}"></a>`).join('')}</div>`;
+const pad=n=>String(n).padStart(2,'0');
+const I=n=>`img/${n}.jpg`;
+const S={spoil:true,blur:false,lang:'en',car:0,tl:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('tc')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('tc',JSON.stringify({spoil:S.spoil,blur:S.blur,lang:S.lang}))}catch(e){}};
+
+/* rows used on plan and chapter pages */
+const row=id=>{const o=O[id];return `<a class="rrow" href="#obj-${id}" data-obj="${id}"><img src="${I(o.img)}" alt="" style="object-position:${o.tp||o.pos||'50% 50%'}"><span><b>${o.name}</b><small>Case ${pad(o.c)}</small></span>${ICO.go}</a>`};
+
+/* ---------- views ---------- */
+const V={
+home(){const order=[1,0,2];return `<div class="pg lt">
+ <div class="hero-h">
+  <div class="brand">Three Chapters<i>.</i></div>
+  <div class="hk">Exhibiting - Rooms I to III</div>
+  <h1 class="ht">Today’s<br>Highlights</h1>
+  <p class="hs">Three films, nine objects and one director who never tells it in order.</p>
+  <div class="car" id="car">${CH.map((c,i)=>`<a class="cd" data-i="${i}" href="#chapter-${i+1}" aria-label="${c.film}"><img src="${I(c.poster)}" alt="${c.film} poster" draggable="false"></a>`).join('')}</div>
+  <div class="cap"><button class="ar l" data-car="-1" aria-label="Previous">${ICO.l}</button><p id="capt"></p><button class="ar r" data-car="1" aria-label="Next">${ICO.r}</button></div>
+ </div>
+ <section class="hsec"><p class="kr">Three Rooms</p><div class="hhead"><h2>Chapters</h2><a href="#timeline">Timeline</a></div>
+ ${CH.map((c,i)=>`<a class="ccard ${['pf','ib','h8'][i]}" href="#chapter-${i+1}"><img src="${I(c.hero)}" alt="" style="object-position:${['50% 25%','50% 88%','50% 22%'][i]}"><span class="num">${'<i></i>'.repeat(i+1)}</span><b>${c.film}</b>${ICO.r}</a>`).join('')}</section>
+ <section class="hands"><div class="hhead"><div><p class="k">Four props to discover</p><h2>Hands Off</h2></div><div class="ars"><button data-strip="-1" aria-label="Previous">${ICO.l}</button><button data-strip="1" aria-label="Next">${ICO.r}</button></div></div>
+ <div class="strip" id="strip">${HANDS.map(([id,im,p])=>`<a class="fc" href="#obj-${id}" data-obj="${id}"><img src="${I(im)}" alt="" style="object-position:${p}"><span><b>${O[id].name}</b><small>Room ${CH[O[id].ch].r} · Case ${pad(O[id].c)}</small></span></a>`).join('')}</div></section>
+ <section class="visit"><p class="kr">Find your way</p><div class="hhead" style="margin:0"><h2>Plan your visit</h2><a href="#plan">See all</a></div>${planBox()}</section>
+</div>`},
+
+chapter(i){const c=CH[i];return `<div class="pg lt">
+ <div class="chero"><img class="bgi" src="${I(c.hero)}" alt="" style="object-position:${c.hp};${c.hs||''}">
+  <button class="back w" data-back aria-label="Back">${ICO.l}</button><span class="roompill">Room ${c.r}</span>
+  <div class="tx"><p class="kick">Chapter ${c.n}</p><h1 class="ct">${c.film.replace(/ (\S+)$/,i==0?' $1':'<br>$1')}</h1></div></div>
+ <div class="cinfo dk"><p class="d">${c.d}</p>
+  <dl><div><dt>Year</dt><dd>${c.y}</dd></div><div><dt>Settings</dt><dd>${c.set}</dd></div><div><dt>Structure</dt><dd>${c.st}</dd></div><div><dt>Known For</dt><dd>${c.kf}</dd></div></dl></div>
+ <section class="inroom"><h2>In the Room</h2>${c.objs.map(row).join('')}<a class="next" style="margin:35px 0 0;width:231px" href="#chapter-${(i+1)%3+1}"><span>Chapter ${CH[(i+1)%3].n}<b>${CH[(i+1)%3].film}</b></span>${ICO.go}</a></section>
+</div>`},
+
+obj(id){const o=O[id],c=CH[o.ch],k=ORDER.indexOf(id),nx=ORDER[k+1];
+ const next=nx?`<a class="next" href="#obj-${nx}"><span>Next · Case ${pad(O[nx].c)}<b>${O[nx].name}</b></span>${ICO.go}</a>`
+  :`<a class="next" href="#chapter-2"><span>Next · Room II<b>Inglourious Basterds</b></span>${ICO.go}</a>`;
+ return `<div class="pg wh pad">
+ <div class="ohero"><img class="bgi" src="${I(o.img)}" alt="" style="object-position:${o.pos}">
+  <button class="back b" data-back aria-label="Back">${ICO.l}</button>
+  <div class="tx" style="position:absolute;left:28px;right:28px;bottom:14px;z-index:2"><p class="kick">Room ${c.r} · Case ${pad(o.c)}</p><h1 class="ct">${o.name}</h1></div></div>
+ <div class="audio"><button class="pl" data-play="${id}" aria-label="Play audio story">${ICO.play}</button><div class="tr"><i id="pg"></i></div><span class="tm" id="tm">1:20</span></div>
+ <div class="story">${o.story.map(p=>`<p>${p}</p>`).join('')}</div>
+ ${next}
+</div>`},
+
+plan(){return `<div class="pg lt" style="padding:598px 0 0">
+ <button class="back b" data-back aria-label="Back">${ICO.l}</button>
+ <h1 class="h1 ptitle">Floor plan</h1>
+ <p class="psub">Tap a number to open its story. Yellow ones are hands on.</p>
+ ${planBox()}
+ <div class="plist">${CH.map((c,i)=>`<p class="kr" style="margin:${i?44:0}px 0 2px">Room ${c.r}</p><h2 class="h1" style="font-size:34px;line-height:38px;letter-spacing:-.04em;font-weight:800;margin-bottom:12px">${c.film.replace(/ (\S+)$/,i==0?' $1':'<br>$1')}</h2>${c.objs.map(row).join('')}`).join('')}</div>
+</div>`},
+
+scan(){return `<div class="pg dk" style="height:100%">
+ <video id="cam" playsinline muted></video>
+ <button class="back w" data-back aria-label="Back">${ICO.l}</button>
+ <div class="frame" id="frame">
+  <svg class="br" viewBox="0 0 281 281" fill="none" stroke="#FFC800" stroke-width="2.5" stroke-linecap="round"><path d="M72 1.5H22A20.5 20.5 0 0 0 1.5 22v50M209 1.5h50A20.5 20.5 0 0 1 279.5 22v50M1.5 209v50A20.5 20.5 0 0 0 22 279.5h50M279.5 209v50a20.5 20.5 0 0 1-20.5 20.5h-50"/></svg>
+  <div class="ln"></div>
+ </div>
+ <p class="shint" id="shint">Point your camera at the code on any display case.</p>
+</div>`},
+
+prefs(){return `<div class="pg lt" style="height:100%;min-height:760px">
+ <button class="back b" data-back aria-label="Back">${ICO.l}</button>
+ <h1 class="h1 ptitle">Settings</h1>
+ <p class="lbl">Language</p>
+ <div class="seg ${S.lang}" id="seg"><i></i><button data-lang="en" class="${S.lang=='en'?'on':''}">English</button><button data-lang="hr" class="${S.lang=='hr'?'on':''}">Hrvatska</button></div>
+ <div class="tg" style="top:348px"><div><b>Hide Spoilers</b><small>Plot twists stay hidden until you tap</small></div><button class="sw ${S.spoil?'on':''}" role="switch" aria-checked="${S.spoil}" data-k="spoil" aria-label="Hide spoilers"></button></div>
+ <div class="tg" style="top:432px"><div><b>Blur violent images</b><small>Film stills with weapons are blurred</small></div><button class="sw ${S.blur?'on':''}" role="switch" aria-checked="${S.blur}" data-k="blur" aria-label="Blur violent images"></button></div>
+ <button class="replay" data-replay>REPLAY INTRO</button>
+ <p class="note">All three films are rated R for strong violence. Recommended for visitors aged 16 and older.</p>
+</div>`},
+
+timeline(){const P=[[40,187,'r'],[328,145,'r'],[80,141,'l']],X=[28,164,302];
+ return `<div class="pg dk">
+ <div class="tmap"><img class="m" src="img/map.jpg" alt="Map of North America and Europe">
+  <svg class="rt" viewBox="0 0 402 350" aria-hidden="true"><path d="M40 187 L328 145 M80 141 L328 145" stroke="#C83B2C" stroke-width="1.2" fill="none"/></svg>
+  ${CH.map((c,i)=>`<button class="pin lab-${P[i][2]} ${i==S.tl?'on':''}" data-tl="${i}" style="left:${P[i][0]}px;top:${P[i][1]}px" aria-label="${c.y}"><span>${c.y}</span></button>`).join('')}
+  <button class="back w" data-back aria-label="Back">${ICO.l}</button>
+  <h1 class="h1 ttl">Timeline</h1></div>
+ <div class="reel">${CH.map((c,i)=>`<button class="pst ${i==S.tl?'on':''}" data-tl="${i}" style="left:${X[i]}px"><div class="im"><img src="${I(c.poster)}" alt="${c.film} poster"></div><b>${c.y}</b></button>`).join('')}</div>
+ <div class="tinfo" id="tinfo">${tinfo(S.tl)}</div>
+</div>`}
+};
+function tinfo(i){const c=CH[i];return `<div class="fade"><h2>${c.film} - <em>${c.y}</em></h2><p class="loc">${c.loc}</p><p class="d">${c.d}</p><a class="ybtn" href="#chapter-${i+1}">OPEN CHAPTER</a></div>`}
+
+/* ---------- router ---------- */
+let cur='';
+function route(){
+ stopAudio();stopCam();
+ const h=(location.hash||'#home').slice(1);let html,n='',outline=false,hideNav=false;
+ if(h.startsWith('chapter-')){const i=+h.split('-')[1]-1;html=V.chapter(CH[i]?i:0)}
+ else if(h.startsWith('obj-')){const id=h.slice(4);if(!O[id]||!O[id].story){location.replace('#plan');return}html=V.obj(id)}
+ else if(V[h]){html=V[h]();n=h}else{html=V.home();n='home'}
+ if(h==='scan'||h==='timeline')outline=true;
+ view.innerHTML=html;view.scrollTop=0;cur=h;
+ nav.classList.toggle('ol',outline);nav.classList.toggle('hide',hideNav);
+ nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.n===n));
+ if(n==='home'){initCar();const st=$('#strip');st&&(st.scrollLeft=224)}
+ if(n==='scan')initScan();
+}
+addEventListener('hashchange',()=>{if($('#app').classList.contains('on'))route()});
+
+/* ---------- chapter title card ---------- */
+let cardBusy=false;
+function chapterCard(i,done){if(cardBusy)return;cardBusy=true;const c=CH[i],el=$('#card');
+ el.querySelector('.k').textContent='Chapter '+c.n;el.querySelector('.t').textContent=c.film;el.querySelector('.y').textContent=c.y;
+ el.classList.remove('out');el.classList.add('on');
+ setTimeout(()=>{done()},1900);
+ setTimeout(()=>{el.classList.remove('on');cardBusy=false},2150);
+}
+
+/* ---------- home carousel ---------- */
+function initCar(){paintCar();const car=$('#car');let x0=null,moved=false;
+ car.addEventListener('pointerdown',e=>{x0=e.clientX;moved=false});
+ car.addEventListener('pointermove',e=>{if(x0!==null&&Math.abs(e.clientX-x0)>12)moved=true});
+ car.addEventListener('pointerup',e=>{if(x0===null)return;const dx=e.clientX-x0;x0=null;if(Math.abs(dx)>35){S.car=(S.car+(dx<0?1:-1)+3)%3;paintCar()}});
+ car.addEventListener('click',e=>{const a=e.target.closest('.cd');if(!a)return;if(moved){e.preventDefault();e.stopPropagation();return}
+  const i=+a.dataset.i;if(i!==S.car){e.preventDefault();e.stopPropagation();S.car=i;paintCar()}},true);
+}
+function paintCar(){document.querySelectorAll('.cd').forEach(el=>{const i=+el.dataset.i;let p=(S.car-i+3)%3;if(p===2)p=-1;el.dataset.p=p});
+ const c=CH[S.car],cp=$('#capt');if(!cp)return;cp.style.opacity=0;
+ setTimeout(()=>{cp.innerHTML=`<span><b class="rd">Chapter ${c.r}</b> <b>· ${c.film}</b> ${c.y}</span><small>press to open</small>`;cp.style.transition='opacity .3s';const sp=cp.querySelector('span');let fs=15.5;sp.style.fontSize=fs+'px';while(sp.scrollWidth>cp.clientWidth&&fs>11){fs-=.5;sp.style.fontSize=fs+'px'}cp.style.opacity=1},150)}
+
+/* ---------- audio story (spoken) ---------- */
+let timer=null,speaking=false;
+function stopAudio(){clearInterval(timer);timer=null;speaking=false;try{speechSynthesis.cancel()}catch(e){}
+ const b=$('[data-play]');b&&(b.innerHTML=ICO.play)}
+function play(id,btn){if(speaking){stopAudio();return}const o=O[id];speaking=true;btn.innerHTML=ICO.pause;
+ const txt=o.name+'. '+o.story.join(' ');let t=0;const dur=o.len;
+ try{const u=new SpeechSynthesisUtterance(txt);u.lang='en-US';u.rate=.92;speechSynthesis.speak(u)}catch(e){}
+ timer=setInterval(()=>{t+=.25;const f=Math.min(1,t/dur);const pg=$('#pg'),tm=$('#tm');pg&&(pg.style.width=f*100+'%');
+  const r=Math.max(0,Math.round(dur-t));tm&&(tm.textContent=Math.floor(r/60)+':'+pad(r%60));if(f>=1){stopAudio();tm&&(tm.textContent='1:20');pg&&(pg.style.width=0)}},250)}
+
+/* ---------- scan (simulated, camera if allowed) ---------- */
+let camStream=null,scanT=null;
+function initScan(){
+ try{navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false}).then(s=>{if(cur!=='scan'){s.getTracks().forEach(t=>t.stop());return}
+  camStream=s;const v=$('#cam');v.srcObject=s;v.play().catch(()=>{});v.classList.add('on')}).catch(()=>{})}catch(e){}
+ scanT=setTimeout(()=>{const f=$('#frame');if(!f)return;f.classList.add('found');$('#shint').innerHTML='<b>Case 01 found</b><br>The Briefcase';
+  scanT=setTimeout(()=>{if(cur==='scan')location.hash='obj-briefcase'},1100)},3200)}
+function stopCam(){clearTimeout(scanT);if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}}
+
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),1800)}
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',e=>{
+ const q=s=>e.target.closest(s);let el;
+ if(q('[data-back]')){if(history.length>2)history.back();else location.hash='home';return}
+ if(el=q('a[href^="#chapter-"]')){e.preventDefault();const i=+el.getAttribute('href').split('-')[1]-1;chapterCard(i,()=>{location.hash='chapter-'+(i+1)});return}
+ if(el=q('[data-obj]')){const o=O[el.dataset.obj];if(!o.story){e.preventDefault();toast(`Case ${pad(o.c)} · ${o.name} opens soon`);return}}
+ if(el=q('[data-strip]')){$('#strip').scrollBy({left:224*(+el.dataset.strip),behavior:'smooth'});return}
+ if(el=q('[data-car]')){S.car=(S.car+ +el.dataset.car+3)%3;paintCar();return}
+ if(el=q('[data-play]')){play(el.dataset.play,el);return}
+ if(el=q('[data-tl]')){const i=+el.dataset.tl;if(i===S.tl)return;S.tl=i;
+  document.querySelectorAll('.pin,.pst').forEach(b=>b.classList.toggle('on',+b.dataset.tl===i));$('#tinfo').innerHTML=tinfo(i);return}
+ if(el=q('[data-lang]')){S.lang=el.dataset.lang;save();const sg=$('#seg');sg.className='seg '+S.lang;sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.lang===S.lang));return}
+ if(el=q('.sw')){S[el.dataset.k]=!S[el.dataset.k];save();el.classList.toggle('on',S[el.dataset.k]);el.setAttribute('aria-checked',S[el.dataset.k]);return}
+ if(q('[data-replay]')){startIntro();return}
+});
+
+/* ---------- opening sequence ---------- */
+const show=id=>document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));
+let ready=false,fired=false,T=[];
+function later(f,ms){T.push(setTimeout(f,ms))}
+function startIntro(){stopAudio();stopCam();T.forEach(clearTimeout);T=[];ready=fired=false;const sc=$('#scene'),tw=$('#tw'),sw=$('#swipe'),lp=$('#lamp');
+ sc.classList.remove('zoom');tw.className='tw';sw.classList.remove('in');lp.className='';$('#intro').classList.remove('fire');show('intro');
+ later(()=>sc.classList.add('zoom'),500);later(()=>tw.classList.add('in'),1700);later(()=>{sw.classList.add('in');ready=true},2300)}
+function fire(){if(!ready||fired)return;fired=true;const it=$('#intro'),tw=$('#tw'),lp=$('#lamp');$('#swipe').classList.remove('in');
+ it.classList.add('fire');later(()=>{stage.classList.add('shake');tw.classList.add('cut')},380);
+ later(()=>{stage.classList.remove('shake');tw.classList.add('fly')},520);
+ later(()=>lp.classList.add('lit'),1300);later(()=>lp.classList.add('fill'),2100);
+ later(()=>show('phones'),2950)}
+let sx=null;const it=$('#intro');
+it.addEventListener('pointerdown',e=>sx=e.clientX);
+it.addEventListener('pointerup',e=>{if(sx!==null&&e.clientX-sx>40)fire();sx=null});
+$('#swipe').addEventListener('click',fire);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'&&$('#intro').classList.contains('on'))fire()});
+$('#phones').addEventListener('click',()=>{show('app');if((location.hash||'#home')==='#home')route();else location.hash='home'});
+
+if(location.hash&&location.hash!=='#'){show('app');route()}else startIntro();
+</script>
+</body>
+</html>
