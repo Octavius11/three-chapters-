@@ -13,7 +13,7 @@
 <style>
 :root{--g:#f0f0f0;--k:#141414;--r:#C83B2C;--y:#FFC800;--mu:#b6b6b6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#0b0b0b;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#141414;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0}
 body{font:15px/1.15 Inter,system-ui,sans-serif;color:#000;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
@@ -24,7 +24,7 @@ img{display:block}
 .scr.on{opacity:1;pointer-events:auto}
 
 /* ---------- intro ---------- */
-#intro{background:#fff}
+#intro{background:#e9e9e9}
 #iwrap{position:absolute;left:0;width:402px;height:874px;top:calc(50% - 437px)}
 #scene{position:absolute;left:0;top:0;width:402px;height:874px;object-fit:cover;transform-origin:0 0;transition:transform 1.8s cubic-bezier(.6,0,.2,1)}
 #scene.zoom{transform:translate(-46px,-66px) scale(1.23)}
@@ -51,7 +51,7 @@ img{display:block}
 #lamp.lit{transform:scale(1);box-shadow:0 0 18px 8px rgba(255,200,0,.7);animation:flick .5s 2}
 #lamp.fill{transform:scale(110);transition:transform .9s cubic-bezier(.7,0,.3,1);box-shadow:none}
 @keyframes flick{50%{opacity:.6}}
-#swipe{position:absolute;left:0;right:0;bottom:62px;margin:auto;width:150px;height:48px;font-weight:700;font-size:22px;letter-spacing:-.01em;opacity:0;transition:opacity .6s;color:#000}
+#swipe{position:absolute;z-index:3;left:0;right:0;bottom:62px;margin:auto;width:150px;height:48px;font-weight:700;font-size:22px;letter-spacing:-.01em;opacity:0;transition:opacity .6s;color:#000}
 #swipe.in{opacity:1;animation:nudge 1.6s 1s infinite}
 @keyframes nudge{50%{transform:translateX(8px)}}
 
@@ -304,8 +304,8 @@ img{display:block}
    <g class="flash l"><circle cx="131" cy="309" r="13" fill="#FFC800"/><circle cx="131" cy="309" r="6" fill="#fff"/></g>
   </svg>
   <div id="lamp"></div>
-  <button id="swipe" aria-label="Swipe to start">swipe &rarr;</button>
  </div>
+ <button id="swipe" aria-label="Swipe to start">swipe &rarr;</button>
 </section>
 
 <section id="phones" class="scr" aria-label="Headphones">
@@ -339,14 +339,15 @@ const stage=$('#stage'),view=$('#view'),nav=$('#nav');
 
 /* ---------- fit the 402pt frame to any screen ---------- */
 function fit(){
- const W=innerWidth,H=innerHeight,phone=W<700;
+ const W=window.visualViewport?visualViewport.width:innerWidth,H=window.visualViewport?visualViewport.height:innerHeight,phone=W<700||('ontouchstart' in window&&W<1100);
  document.body.classList.toggle('desk',!phone);
  let s,h=874;
- if(phone){s=W/402;h=H/s;if(h<720){s=H/720;h=720}}else{s=Math.min(1,(H-40)/874)}
+ if(phone){s=W/402;h=H/s}else{s=Math.min(1,(H-40)/874)}
  stage.style.height=h+'px';stage.style.setProperty('--s',s);
  stage.style.transform=`translate(-50%,-50%) scale(${s})`;
+ const iw=document.getElementById('iwrap');if(iw){iw.style.transformOrigin='50% 50%';iw.style.transform=`scale(${Math.max(1,h/874)})`}
 }
-addEventListener('resize',fit);fit();
+addEventListener('resize',fit);window.visualViewport&&visualViewport.addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));fit();
 
 /* ---------- content ---------- */
 const ICO={
